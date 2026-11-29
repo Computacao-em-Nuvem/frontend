@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { api, ApiClientError } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { InventoryStatsCards } from "@/components/products/InventoryStatsCards";
+import { ProductFilterBar } from "@/components/products/ProductFilterBar";
 import type { Category, PaginationMeta, Product } from "@/types/api";
 
 export default function HomePage() {
@@ -84,6 +85,21 @@ export default function HomePage() {
     };
   }, [products, meta.total]);
 
+  const handleFilterSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setPage(1);
+    loadProducts();
+  };
+
+  const handleClearFilters = () => {
+    setSearchQuery("");
+    setSelectedCategoryId("");
+    setMinPrice("");
+    setMaxPrice("");
+    setIncludeInactive(false);
+    setPage(1);
+  };
+
   const handleOpenCreateProduct = () => {
     if (categories.length === 0) {
       toast.info("Cadastre ao menos uma categoria antes de criar um produto.");
@@ -128,6 +144,22 @@ export default function HomePage() {
       </div>
 
       <InventoryStatsCards totalSkus={stats.totalSkus} categoriesCount={categories.length} totalUnits={stats.totalUnits} totalInventoryValue={stats.totalInventoryValue} lowStockCount={stats.lowStockCount} />
+
+      <ProductFilterBar
+        searchQuery={searchQuery}
+        selectedCategoryId={selectedCategoryId}
+        minPrice={minPrice}
+        maxPrice={maxPrice}
+        includeInactive={includeInactive}
+        categories={categories}
+        onSearchQueryChange={setSearchQuery}
+        onCategoryChange={(val) => { setSelectedCategoryId(val); setPage(1); }}
+        onMinPriceChange={setMinPrice}
+        onMaxPriceChange={setMaxPrice}
+        onIncludeInactiveChange={(checked) => { setIncludeInactive(checked); setPage(1); }}
+        onSubmit={handleFilterSubmit}
+        onClear={handleClearFilters}
+      />
     </main>
   );
 }
