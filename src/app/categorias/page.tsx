@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { api, ApiClientError } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { CategoryCard } from "@/components/categories/CategoryCard";
+import { CategoryFormModal } from "@/components/categories/CategoryFormModal";
 import type { Category } from "@/types/api";
 
 export default function CategoriesPage() {
@@ -53,6 +54,29 @@ export default function CategoriesPage() {
   const openEditModal = (category: Category) => {
     setEditingCategory(category);
     setIsModalOpen(true);
+  };
+
+  const handleSaveCategory = async (name: string) => {
+    setIsSaving(true);
+    try {
+      if (editingCategory) {
+        await api.categories.update(editingCategory.id, name);
+        toast.success("Categoria atualizada com sucesso!");
+      } else {
+        await api.categories.create(name);
+        toast.success("Nova categoria cadastrada!");
+      }
+      setIsModalOpen(false);
+      loadCategories(search);
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        toast.error(err.message);
+      } else {
+        toast.error("Erro ao salvar categoria.");
+      }
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleDeleteCategory = async (category: Category) => {
@@ -127,6 +151,8 @@ export default function CategoriesPage() {
           ))}
         </div>
       )}
+
+      <CategoryFormModal isOpen={isModalOpen} editingCategory={editingCategory} isSaving={isSaving} onClose={() => setIsModalOpen(false)} onSave={handleSaveCategory} />
     </main>
   );
 }
