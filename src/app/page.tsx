@@ -9,6 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { InventoryStatsCards } from "@/components/products/InventoryStatsCards";
 import { ProductCard } from "@/components/products/ProductCard";
 import { ProductFilterBar } from "@/components/products/ProductFilterBar";
+import { ProductFormModal } from "@/components/products/ProductFormModal";
 import type { Category, PaginationMeta, Product } from "@/types/api";
 
 export default function HomePage() {
@@ -240,6 +241,8 @@ export default function HomePage() {
           )}
         </>
       )}
+
+      <ProductFormModal isOpen={isProductModalOpen} onClose={() => setIsProductModalOpen(false)} onSuccess={loadProducts} categories={categories} editingProduct={editingProduct} />
     </main>
   );
 }
