@@ -28,8 +28,7 @@ export function Navbar() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-base font-bold tracking-tight text-slate-900 dark:text-white">FSA Hardware</span>
-                <span className="hidden sm:inline-block rounded-md bg-indigo-500/10 border border-indigo-500/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Cloud Inventory</span>
+                <span className="text-base font-bold tracking-tight text-slate-900 dark:text-white">FSA Hardware & Peripherals</span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Catálogo & Controle Transacional ACID</p>
             </div>
