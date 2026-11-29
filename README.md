@@ -1,0 +1,134 @@
+# FSA Hardware & Peripherals — Frontend Web (Next.js + React + Tailwind CSS)
+
+Interface web responsiva com suporte a **Modo Claro e Escuro** desenvolvida para o sistema de gestão de catálogo e controle transacional de estoque da **FSA Hardware & Peripherals** (Projeto de Extensão Interdisciplinar — **PEI Parte 2** de Computação em Nuvem).
+
+---
+
+## 1. Equipe
+
+| Integrante | Papel Principal | Responsabilidades |
+|---|---|---|
+| **Guilherme Brito** | Arquitetura Backend & Autenticação | Estrutura da aplicação (`create_app`), configuração por ambiente, autenticação JWT HS256 e padronização de envelopes/erros |
+| **Maria Ellen** | Modelagem Relacional & Regras de Negócio | Schema SQLAlchemy, migrações Alembic (`Flask-Migrate`), CRUD de categorias/produtos e movimentação transacional de estoque |
+| **Daniel Marques C.** | Containerização, CI/CD & Deploy Cloud | `Dockerfile` não-root, `docker-compose.yml`, pipeline GitHub Actions (lint, testes, build e smoke test) e configuração Render/Supabase |
+| **William Costa** | Documentação OpenAPI & Qualidade | Especificação Swagger em `/docs/`, suíte de testes (`pytest` + cobertura), documentação arquitetural e coleta de evidências |
+
+---
+
+## 2. Arquitetura em Nuvem (Frontend + API + Banco de Dados)
+
+```mermaid
+flowchart LR
+    User["Operador / Cliente (Browser)"] -->|HTTPS / TLS| Front["Frontend Next.js (Vercel / Docker)"]
+    Front -->|REST JSON + Bearer JWT| Edge["Render Edge (HTTPS / Load Balancer)"]
+    Edge --> API["API Flask + Gunicorn (Docker Container)"]
+    API -->|TCP + TLS (sslmode=require)| DB[("Supabase PostgreSQL (ACID)")]
+```
+
+### Stack Tecnológica do Frontend
+
+| Camada | Tecnologia | Finalidade |
+|---|---|---|
+| **Framework Web** | Next.js 15 (App Router) + React 19 | Renderização híbrida, roteamento e build `standalone` para containers |
+| **Linguagem** | TypeScript 5 | Tipagem estrita dos envelopes `{ data, meta }` e `{ error }` da API REST |
+| **Estilização & Tema** | Tailwind CSS + `next-themes` | Design responsivo com suporte nativo a **Modo Claro e Modo Escuro** |
+| **Ícones & Feedback** | `lucide-react` + `sonner` | Ícones vetoriais e notificações toast para operações e erros de negócio |
+| **Containerização** | Docker Multi-Stage (`node:22-alpine`) | Imagem de produção enxuta executando com usuário não-root (`nextjs`) |
+| **CI/CD** | GitHub Actions (`.github/workflows/ci.yml`) | Validação automatizada de tipagem (`tsc --noEmit`) e build de produção |
+
+---
+
+## 3. Funcionalidades Implementadas
+
+- **Monitor de Saúde e Latência da Nuvem (`/health`):** Indicador em tempo real no cabeçalho exibindo o status da API, conexão com o banco SQL e latência em milissegundos (`ms`), com detecção de *Cold Start*.
+- **Dashboard Analítico de Estoque:** Cálculo automático de Total de Produtos, Unidades em Estoque, Valor Total em Estoque (`R$`) e Alertas de Reposição (itens com menos de 5 unidades).
+- **Catálogo com Busca e Filtros Avançados:** Filtro por nome ou código SKU (`q`), categoria (`category_id`), faixa de preço (`min_price` e `max_price`), exibição de inativos (`include_inactive`) e paginação.
+- **Autenticação de Operador (`/login`):** Login e cadastro integrados às rotas JWT (`POST /api/v1/auth/login`, `POST /api/v1/auth/register` e `GET /api/v1/auth/profile`).
+- **Movimentação Transacional de Estoque (`IN` / `OUT`):** Modal para registrar entradas e saídas (`POST /api/v1/products/<id>/stock`) com tratamento do bloqueio de saldo insuficiente (`409 Conflict — INSUFFICIENT_STOCK`) e visualização do histórico auditável (`GET /api/v1/products/<id>/stock/movements`).
+- **Gestão de Categorias (`/categorias`):** Listagem, busca, criação, edição e exclusão protegida contra remoção de categorias com produtos vinculados.
+
+---
+
+## 4. Variáveis de Ambiente
+
+Copie o arquivo `.env.example` para `.env.local` (ambiente local) ou configure no painel do provedor de nuvem (Vercel / Render):
+
+| Variável | Exemplo Local | Exemplo Cloud (Produção) | Descrição |
+|---|---|---|---|
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | `https://fsa-hardware-api.onrender.com` | URL base da API REST Flask |
+
+---
+
+## 5. Como Executar Localmente
+
+### Pré-requisitos
+- **Node.js 20+** e **npm**
+- Backend `backend-api-rest` rodando em `http://localhost:8000`
+
+### Passo a Passo
+
+```bash
+# 1. Instalar dependências
+npm install
+
+# 2. Configurar variáveis de ambiente locais
+cp .env.example .env.local
+
+# 3. Iniciar servidor de desenvolvimento na porta 3000
+npm run dev
+```
+
+Acesse **`http://localhost:3000`** no navegador.
+
+### Execução com Docker (Multi-Stage Build)
+
+```bash
+docker build --build-arg NEXT_PUBLIC_API_URL=http://localhost:8000 -t fsa-hardware-frontend .
+docker run -p 3000:3000 fsa-hardware-frontend
+```
+
+---
+
+## 6. Segurança de Borda, DNS (Registros Tipo A e CNAME), Escalabilidade (RPS) e Região
+
+### Estratégia de DNS e Segurança Perimetral
+- **Domínio Raiz (`fsahardware.com.br` — Frontend):** configurado via **Registro Tipo `A`** para o Anycast IP da CDN Edge da Vercel (`76.76.21.21`) com HTTPS/TLS automático (Let's Encrypt).
+- **Subdomínios (`app.fsahardware.com.br` e `api.fsahardware.com.br`):** configurados via **Registro Tipo `CNAME`** apontando respectivamente para `cname.vercel-dns.com` e `<servico>.onrender.com`, protegidos por **WAF / DDoS Mitigation** na borda e política de **CORS (`CORS_ORIGINS`)** restrita às origens autorizadas.
+
+### Faixas de Carga (Ranges de RPS) e Escolha de Região (`sa-east-1` vs. `us-east-1`)
+
+| Faixa de Requisições (RPS) | Fase | Infraestrutura Alocada |
+|---|---|---|
+| **1 a 15 RPS** | **Fase 1 — MVP (Free Tier)** | Frontend distribuído na **Vercel Edge CDN** + 1 container stateless no **Render Free (`us-east-1`)** + PostgreSQL no **Supabase Free (`sa-east-1` — São Paulo)** |
+| **15 a 150 RPS** | **Fase 2 — Comercial** | Instância *Always-On* (**Render Starter**), 2 a 4 réplicas em autoscaling, conexão via **Supavisor Pooler (porta `6543`)** e cache **Redis** |
+| **150 a 1.000+ RPS** | **Fase 3 — Alta Escala** | 4 a 10+ réplicas de containers co-localizadas em **`sa-east-1` (São Paulo)** junto ao PostgreSQL com **Read Replicas**, Multi-AZ e WAF dedicado |
+
+---
+
+## 7. FinOps, Estimativa Formal de Custos (AWS / GCP Calculator) e Cotas do Free Tier
+
+### Limites Reais do Plano Gratuito Utilizado
+
+| Provedor | Plano | Limites Gratuitos | Observações Operacionais |
+|---|---|---|---|
+| **Vercel (Hobby)** | Free (`US$ 0/mês`) | **100 GB/mês** de largura de banda<br> Deploy automático via GitHub<br> HTTPS / Certificado TLS automático | Sem *cold start* para assets estáticos na CDN Edge |
+| **Render Web Service (API)** | Free (`US$ 0/mês`) | **512 MB RAM** / **0.1 vCPU**<br> **750 horas/mês** | Suspensão após 15 min inativo (*cold start* monitorado pelo badge de saúde do Frontend) |
+| **Supabase PostgreSQL** | Free (`US$ 0/mês`) | **500 MB** de armazenamento<br> **5 GB/mês** de egress | Conexão segura via TLS (`sslmode=require`) |
+
+### Comparativo de Custos de Produção (PaaS Atual vs. [AWS Pricing Calculator](https://calculator.aws/) / [GCP Calculator](https://cloud.google.com/products/calculator))
+
+Estimativa formal para operação comercial contínua (*24/7 Always-On*, sem *cold start*, faixa de **15 a 150 RPS**):
+
+| Camada | MVP Atual (Free Tier) | Produção PaaS (Vercel + Render + Supabase) | Equivalente AWS (`us-east-1` / `sa-east-1`) | Equivalente GCP (`us-east1` / `southamerica-east1`) |
+|---|---|---|---|---|
+| **Frontend (Next.js + CDN)** | **US$ 0,00/mês** | **US$ 0,00/mês** *(Hobby)* | **~US$ 6,50/mês** *(Amplify / CloudFront)* | **~US$ 5,00/mês** *(Cloud Run / CDN)* |
+| **Backend API (Container Docker)** | **US$ 0,00/mês** | **US$ 7,00/mês** *(Render Starter 0.5 vCPU)* | **~US$ 14,50/mês** *(ECS Fargate 0.5 vCPU)* | **~US$ 12,80/mês** *(Cloud Run min=1)* |
+| **Banco Relacional (PostgreSQL)** | **US$ 0,00/mês** | **US$ 25,00/mês** *(Supabase Pro 8 GB)* | **~US$ 16,80 (`us`) a US$ 26,40 (`sa`)/mês** *(RDS `db.t4g.micro`)* | **~US$ 15,20 (`us`) a US$ 23,50 (`sa`)/mês** *(Cloud SQL `db-f1-micro`)* |
+| **Registry & Observabilidade** | **US$ 0,00/mês** | **US$ 0,00/mês** *(Incluso)* | **~US$ 1,50/mês** *(ECR + CloudWatch)* | **~US$ 1,20/mês** *(Artifact Registry)* |
+| **Total Mensal Estimado** | **US$ 0,00 / mês** | **US$ 32,00 / mês** | **~US$ 39,30 (`us`) a US$ 48,90 (`sa`) / mês** | **~US$ 34,20 (`us`) a US$ 42,50 (`sa`) / mês** |
+
+### Previsibilidade Financeira (Prevenção contra Cobranças Inesperadas)
+- **Hard Limit sem Cartão no Free Tier:** Vercel Hobby, Render Free e Supabase Free bloqueiam excedentes sem faturamento surpresa.
+- **Alertas de Orçamento (*Billing Alerts*) e Limites por Código:** alertas em **50%, 80% e 100%** do orçamento mensal, teto de réplicas no autoscaling e paginação máxima (`MAX_PER_PAGE = 100`) evitando picos de *egress*.
+
+**Licença:** uso acadêmico.
