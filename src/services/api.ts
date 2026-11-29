@@ -14,7 +14,8 @@ import type {
   User,
 } from "@/types/api";
 
-const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
+const DIRECT_API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
+const API_BASE_URL = typeof window !== "undefined" ? "/proxy-api" : DIRECT_API_URL;
 const TOKEN_STORAGE_KEY = "fsa_hardware_jwt_token";
 
 export class ApiClientError extends Error {
@@ -81,7 +82,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<ApiS
 }
 
 export const api = {
-  getBaseUrl: () => API_BASE_URL,
+  getBaseUrl: () => DIRECT_API_URL,
 
   checkHealth: async (): Promise<{ health: HealthStatus; latencyMs: number }> => {
     const start = performance.now();
