@@ -46,7 +46,7 @@ export function InventoryStatsCards({ totalSkus, categoriesCount, totalUnits, to
           </div>
         </div>
         <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{formatBRL(totalInventoryValue)}</p>
-        <p className="mt-1 text-[11px] text-slate-400">Cálculo automático (Preço × Saldo)</p>
+        <p className="mt-1 text-[11px] text-slate-400">Cálculo automático (Preço x Saldo)</p>
       </div>
 
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">

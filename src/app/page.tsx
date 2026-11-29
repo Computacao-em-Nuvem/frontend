@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { api, ApiClientError } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { InventoryStatsCards } from "@/components/products/InventoryStatsCards";
+import { ProductCard } from "@/components/products/ProductCard";
 import { ProductFilterBar } from "@/components/products/ProductFilterBar";
 import type { Category, PaginationMeta, Product } from "@/types/api";
 
@@ -109,6 +110,27 @@ export default function HomePage() {
     setIsProductModalOpen(true);
   };
 
+  const handleOpenEditProduct = (product: Product) => {
+    setEditingProduct(product);
+    setIsProductModalOpen(true);
+  };
+
+  const handleDeactivateProduct = async (product: Product) => {
+    if (!window.confirm(`Deseja inativar o produto "${product.name}" (${product.sku})?`)) return;
+
+    try {
+      await api.products.deactivate(product.id);
+      toast.success(`Produto "${product.name}" inativado.`);
+      loadProducts();
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        toast.error(err.message);
+      } else {
+        toast.error("Não foi possível inativar o produto.");
+      }
+    }
+  };
+
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
@@ -160,6 +182,64 @@ export default function HomePage() {
         onSubmit={handleFilterSubmit}
         onClear={handleClearFilters}
       />
+
+      {isLoading ? (
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-20">
+          <Loader2 className="h-8 w-8 animate-spin text-indigo-600 dark:text-indigo-400 mb-3" />
+          <p className="text-sm text-slate-500 dark:text-slate-400">Carregando catálogo de periféricos...</p>
+        </div>
+      ) : products.length === 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 bg-white/60 dark:bg-slate-900/50 py-16 px-4 text-center">
+          <Package className="h-11 w-11 text-slate-400 mb-3" />
+          <h2 className="text-base font-semibold text-slate-800 dark:text-slate-200">Nenhum produto encontrado</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mt-1">
+            {categories.length === 0
+              ? "Comece criando uma categoria (ex.: Mouses, Teclados, Monitores) e em seguida adicione os produtos ao catálogo."
+              : "Tente ajustar os filtros de busca ou cadastre um novo produto no catálogo."}
+          </p>
+          {isAuthenticated && (
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+              {categories.length === 0 ? (
+                <Link href="/categorias" className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2.5 text-xs font-semibold text-white transition-colors">
+                  <FolderPlus className="h-4 w-4" />
+                  Criar primeira categoria
+                </Link>
+              ) : (
+                <button type="button" onClick={handleOpenCreateProduct} className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2.5 text-xs font-semibold text-white transition-colors">
+                  <PackagePlus className="h-4 w-4" />
+                  Cadastrar Produto
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {products.map((product) => (
+              <ProductCard key={product.id} product={product} isAuthenticated={isAuthenticated} onMoveStock={setStockModalProduct} onEdit={handleOpenEditProduct} onDeactivate={handleDeactivateProduct} />
+            ))}
+          </div>
+
+          {meta.pages > 1 && (
+            <div className="mt-8 flex items-center justify-between rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-xs">
+              <span className="text-slate-500 dark:text-slate-400">
+                Página <strong className="text-slate-900 dark:text-white">{meta.page}</strong> de <strong className="text-slate-900 dark:text-white">{meta.pages}</strong> ({meta.total} produtos)
+              </span>
+              <div className="flex items-center gap-2">
+                <button type="button" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-800 px-3 py-1.5 font-medium text-slate-700 dark:text-slate-300 disabled:opacity-40 hover:bg-slate-100 dark:hover:bg-slate-800">
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  Anterior
+                </button>
+                <button type="button" disabled={page >= meta.pages} onClick={() => setPage((p) => p + 1)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-800 px-3 py-1.5 font-medium text-slate-700 dark:text-slate-300 disabled:opacity-40 hover:bg-slate-100 dark:hover:bg-slate-800">
+                  Próxima
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
     </main>
   );
 }
