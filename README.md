@@ -17,13 +17,7 @@ Interface web responsiva com suporte a **Modo Claro e Escuro** desenvolvida para
 
 ## 2. Arquitetura em Nuvem (Frontend + API + Banco de Dados)
 
-```mermaid
-flowchart LR
-    User["Operador / Cliente (Browser)"] -->|HTTPS / TLS| Front["Frontend Next.js (Vercel / Docker)"]
-    Front -->|REST JSON + Bearer JWT| Edge["Render Edge (HTTPS / Load Balancer)"]
-    Edge --> API["API Flask + Gunicorn (Docker Container)"]
-    API -->|TCP + TLS (sslmode=require)| DB[("Supabase PostgreSQL (ACID)")]
-```
+![System Design e Arquitetura Cloud](docs/arch/system-design.png)
 
 ### Stack Tecnológica do Frontend
 
