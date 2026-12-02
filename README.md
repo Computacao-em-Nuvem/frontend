@@ -2,6 +2,12 @@
 
 Interface web responsiva com suporte a **Modo Claro e Escuro** desenvolvida para o sistema de gestão de catálogo e controle transacional de estoque da **FSA Hardware & Peripherals** (Projeto de Extensão Interdisciplinar — **PEI Parte 2** de Computação em Nuvem).
 
+### Links Ativos em Nuvem (Produção / MVP)
+- **Aplicação Web (Vercel):** [https://fsahardware.vercel.app](https://fsahardware.vercel.app)
+- **API REST Backend (Render):** [https://fsa-hardware-api.onrender.com](https://fsa-hardware-api.onrender.com)
+- **Documentação Swagger UI:** [https://fsa-hardware-api.onrender.com/docs/](https://fsa-hardware-api.onrender.com/docs/)
+- **Healthcheck da API:** [https://fsa-hardware-api.onrender.com/health](https://fsa-hardware-api.onrender.com/health)
+
 ---
 
 ## 1. Equipe
@@ -23,12 +29,12 @@ Interface web responsiva com suporte a **Modo Claro e Escuro** desenvolvida para
 
 | Camada | Tecnologia | Finalidade |
 |---|---|---|
-| **Framework Web** | Next.js 15 (App Router) + React 19 | Renderização híbrida, roteamento e build `standalone` para containers |
+| **Framework Web** | Next.js 16 (App Router) + React 19 | Renderização híbrida, roteamento, proxy `/proxy-api/*` e build `standalone` para containers |
 | **Linguagem** | TypeScript 5 | Tipagem estrita dos envelopes `{ data, meta }` e `{ error }` da API REST |
 | **Estilização & Tema** | Tailwind CSS + `next-themes` | Design responsivo com suporte nativo a **Modo Claro e Modo Escuro** |
 | **Ícones & Feedback** | `lucide-react` + `sonner` | Ícones vetoriais e notificações toast para operações e erros de negócio |
-| **Containerização** | Docker Multi-Stage (`node:22-alpine`) | Imagem de produção enxuta executando com usuário não-root (`nextjs`) |
-| **CI/CD** | GitHub Actions (`.github/workflows/ci.yml`) | Validação automatizada de tipagem (`tsc --noEmit`) e build de produção |
+| **Containerização & Registry** | Docker Multi-Stage (`node:22-alpine`) | Imagem de produção enxuta com usuário não-root (`nextjs`), pronta para GHCR / Docker Hub ou deploy gerenciado na Vercel |
+| **CI/CD** | GitHub Actions (`.github/workflows/ci.yml`) | Validação automatizada de tipagem (`tsc --noEmit`), build de produção (`next build`) e `docker build` |
 
 ---
 
@@ -86,8 +92,10 @@ docker run -p 3000:3000 fsa-hardware-frontend
 ## 6. Segurança de Borda, DNS (Registros Tipo A e CNAME), Escalabilidade (RPS) e Região
 
 ### Estratégia de DNS e Segurança Perimetral
-- **Domínio Raiz (`fsahardware.com.br` — Frontend):** configurado via **Registro Tipo `A`** para o Anycast IP da CDN Edge da Vercel (`76.76.21.21`) com HTTPS/TLS automático (Let's Encrypt).
-- **Subdomínios (`app.fsahardware.com.br` e `api.fsahardware.com.br`):** configurados via **Registro Tipo `CNAME`** apontando respectivamente para `cname.vercel-dns.com` e `<servico>.onrender.com`, protegidos por **WAF / DDoS Mitigation** na borda e política de **CORS (`CORS_ORIGINS`)** restrita às origens autorizadas.
+- **MVP Ativo (Domínios Gerenciados):** Frontend publicado em `https://fsahardware.vercel.app` (`*.vercel.app`, CDN Edge Vercel) e Backend em `https://fsa-hardware-api.onrender.com` (`*.onrender.com`, Render Edge), ambos com certificado **HTTPS/TLS** automático (Let's Encrypt), proteção DDoS na borda, proxy `/proxy-api/*` no Next.js e política de **CORS (`CORS_ORIGINS`)** restrita às origens autorizadas.
+- **Arquitetura-Alvo com Domínio Customizado (`fsahardware.com.br`):**
+  - **Domínio Raiz (`fsahardware.com.br` — Frontend):** via **Registro Tipo `A`** apontando para o Anycast IP da CDN Edge da Vercel (`76.76.21.21`).
+  - **Subdomínios (`app.fsahardware.com.br` e `api.fsahardware.com.br`):** via **Registro Tipo `CNAME`** apontando respectivamente para `cname.vercel-dns.com` e `fsa-hardware-api.onrender.com`, protegidos por **WAF / DDoS Mitigation** na borda.
 
 ### Faixas de Carga (Ranges de RPS) e Escolha de Região (`sa-east-1` vs. `us-east-1`)
 
