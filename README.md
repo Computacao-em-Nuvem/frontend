@@ -133,4 +133,12 @@ Estimativa formal para operação comercial contínua (*24/7 Always-On*, sem *co
 - **Hard Limit sem Cartão no Free Tier:** Vercel Hobby, Render Free e Supabase Free bloqueiam excedentes sem faturamento surpresa.
 - **Alertas de Orçamento (*Billing Alerts*) e Limites por Código:** alertas em **50%, 80% e 100%** do orçamento mensal, teto de réplicas no autoscaling e paginação máxima (`MAX_PER_PAGE = 100`) evitando picos de *egress*.
 
+---
+
+## 8. Evidência Visual em Produção (Vercel)
+
+Aplicação web publicada em **[https://fsahardware.vercel.app](https://fsahardware.vercel.app)** conectada à API Flask no Render e ao Supabase PostgreSQL, com o indicador `/health` (`API & DB: ONLINE | SQL OK`) ativo no cabeçalho:
+
+![Interface Web em Produção na Vercel](docs/evidencias/fsahardware-vercel.png)
+
 **Licença:** uso acadêmico.
