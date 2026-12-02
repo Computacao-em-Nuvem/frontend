@@ -117,17 +117,19 @@ docker run -p 3000:3000 fsa-hardware-frontend
 | **Render Web Service (API)** | Free (`US$ 0/mês`) | **512 MB RAM** / **0.1 vCPU**<br> **750 horas/mês** | Suspensão após 15 min inativo (*cold start* monitorado pelo badge de saúde do Frontend) |
 | **Supabase PostgreSQL** | Free (`US$ 0/mês`) | **500 MB** de armazenamento<br> **5 GB/mês** de egress | Conexão segura via TLS (`sslmode=require`) |
 
-### Comparativo de Custos de Produção (PaaS Atual vs. [AWS Pricing Calculator](https://calculator.aws/) / [GCP Calculator](https://cloud.google.com/products/calculator))
+### Comparativo de Custos de Produção (PaaS Atual vs. [AWS Pricing Calculator](https://calculator.aws/#/estimate?id=4f74152dfe8da97c0ba2cb2b56cf27e276b4aa93) / [GCP Calculator](https://cloud.google.com/products/calculator/estimate-preview/CiRiNTViZGRjYi1iNTgxLTQ5MjctYjY2MS0zYjg4NDMwZWI0YjcQAQ%3D%3D))
 
-Estimativa formal para operação comercial contínua (*24/7 Always-On*, sem *cold start*, faixa de **15 a 150 RPS**):
+Estimativa oficial para operação comercial contínua (*24/7 Always-On*, sem *cold start*, faixa de **15 a 150 RPS**):
 
-| Camada | MVP Atual (Free Tier) | Produção PaaS (Vercel + Render + Supabase) | Equivalente AWS (`us-east-1` / `sa-east-1`) | Equivalente GCP (`us-east1` / `southamerica-east1`) |
+| Camada | MVP Atual (Free Tier) | Produção PaaS (Vercel + Render + Supabase) | Equivalente AWS (`us-east-1` / `sa-east-1`) | Equivalente GCP (`us-east1`) |
 |---|---|---|---|---|
-| **Frontend (Next.js + CDN)** | **US$ 0,00/mês** | **US$ 0,00/mês** *(Hobby)* | **~US$ 6,50/mês** *(Amplify / CloudFront)* | **~US$ 5,00/mês** *(Cloud Run / CDN)* |
-| **Backend API (Container Docker)** | **US$ 0,00/mês** | **US$ 7,00/mês** *(Render Starter 0.5 vCPU)* | **~US$ 14,50/mês** *(ECS Fargate 0.5 vCPU)* | **~US$ 12,80/mês** *(Cloud Run min=1)* |
-| **Banco Relacional (PostgreSQL)** | **US$ 0,00/mês** | **US$ 25,00/mês** *(Supabase Pro 8 GB)* | **~US$ 16,80 (`us`) a US$ 26,40 (`sa`)/mês** *(RDS `db.t4g.micro`)* | **~US$ 15,20 (`us`) a US$ 23,50 (`sa`)/mês** *(Cloud SQL `db-f1-micro`)* |
-| **Registry & Observabilidade** | **US$ 0,00/mês** | **US$ 0,00/mês** *(Incluso)* | **~US$ 1,50/mês** *(ECR + CloudWatch)* | **~US$ 1,20/mês** *(Artifact Registry)* |
-| **Total Mensal Estimado** | **US$ 0,00 / mês** | **US$ 32,00 / mês** | **~US$ 39,30 (`us`) a US$ 48,90 (`sa`) / mês** | **~US$ 34,20 (`us`) a US$ 42,50 (`sa`) / mês** |
+| **Frontend (Next.js + CDN)** | **US$ 0,00/mês** | **US$ 0,00/mês** *(Hobby)* | **US$ 5,87/mês** *(S3 + CloudFront)* | **US$ 8,25/mês** *(Firebase App Hosting)* |
+| **Backend API (Container Docker)** | **US$ 0,00/mês** | **US$ 7,00/mês** *(Render Starter 0.5 vCPU)* | **US$ 18,03/mês** *(AWS Fargate 24/7)* | **US$ 18,18/mês** *(Cloud Run min=1)* |
+| **Banco Relacional (PostgreSQL)** | **US$ 0,00/mês** | **US$ 25,00/mês** *(Supabase Pro 8 GB)* | **US$ 15,88 (`us`) a US$ 31,10 (`sa`)/mês** *(RDS `db.t4g.micro`)* | **US$ 11,07/mês** *(Cloud SQL `db-f1-micro`)* |
+| **Registry & Observabilidade** | **US$ 0,00/mês** | **US$ 0,00/mês** *(Incluso)* | **US$ 1,51/mês** *(ECR + CloudWatch)* | **US$ 0,45/mês** *(Artifact Registry)* |
+| **Total Mensal Oficial** | **US$ 0,00 / mês** | **US$ 32,00 / mês** | **US$ 41,29 (`us`) a US$ 56,51 (`sa`) / mês** | **US$ 37,95 / mês** |
+
+- **Links oficiais das estimativas:** [AWS (`us-east-1` — US$ 41,29)](https://calculator.aws/#/estimate?id=4f74152dfe8da97c0ba2cb2b56cf27e276b4aa93) · [AWS (`RDS sa-east-1` — US$ 56,51)](https://calculator.aws/#/estimate?id=33d882631cc4f839973344979dd1f40bd3110ad0) · [GCP (`us-east1` — US$ 37,95)](https://cloud.google.com/products/calculator/estimate-preview/CiRiNTViZGRjYi1iNTgxLTQ5MjctYjY2MS0zYjg4NDMwZWI0YjcQAQ%3D%3D)
 
 ### Previsibilidade Financeira (Prevenção contra Cobranças Inesperadas)
 - **Hard Limit sem Cartão no Free Tier:** Vercel Hobby, Render Free e Supabase Free bloqueiam excedentes sem faturamento surpresa.
