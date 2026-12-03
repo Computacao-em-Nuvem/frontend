@@ -25,6 +25,7 @@ export default function HomePage() {
   const [selectedCategoryId, setSelectedCategoryId] = useState("");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
+  const [debouncedFilters, setDebouncedFilters] = useState({ q: "", minPrice: "", maxPrice: "" });
   const [includeInactive, setIncludeInactive] = useState(false);
   const [page, setPage] = useState(1);
 
@@ -41,14 +42,27 @@ export default function HomePage() {
     }
   }, []);
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedFilters((prev) => {
+        if (prev.q === searchQuery && prev.minPrice === minPrice && prev.maxPrice === maxPrice) {
+          return prev;
+        }
+        setPage(1);
+        return { q: searchQuery, minPrice, maxPrice };
+      });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery, minPrice, maxPrice]);
+
   const loadProducts = useCallback(async () => {
     setIsLoading(true);
     try {
       const res = await api.products.list({
-        q: searchQuery || undefined,
+        q: debouncedFilters.q || undefined,
         category_id: selectedCategoryId || undefined,
-        min_price: minPrice !== "" ? minPrice : undefined,
-        max_price: maxPrice !== "" ? maxPrice : undefined,
+        min_price: debouncedFilters.minPrice !== "" ? debouncedFilters.minPrice : undefined,
+        max_price: debouncedFilters.maxPrice !== "" ? debouncedFilters.maxPrice : undefined,
         include_inactive: includeInactive,
         page,
         per_page: 12,
@@ -64,7 +78,7 @@ export default function HomePage() {
     } finally {
       setIsLoading(false);
     }
-  }, [searchQuery, selectedCategoryId, minPrice, maxPrice, includeInactive, page]);
+  }, [debouncedFilters, selectedCategoryId, includeInactive, page]);
 
   useEffect(() => {
     loadCategories();
@@ -90,8 +104,16 @@ export default function HomePage() {
 
   const handleFilterSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setPage(1);
-    loadProducts();
+    const isSynced =
+      debouncedFilters.q === searchQuery &&
+      debouncedFilters.minPrice === minPrice &&
+      debouncedFilters.maxPrice === maxPrice;
+    if (isSynced && page === 1) {
+      loadProducts();
+    } else {
+      setDebouncedFilters({ q: searchQuery, minPrice, maxPrice });
+      setPage(1);
+    }
   };
 
   const handleClearFilters = () => {
@@ -99,6 +121,7 @@ export default function HomePage() {
     setSelectedCategoryId("");
     setMinPrice("");
     setMaxPrice("");
+    setDebouncedFilters({ q: "", minPrice: "", maxPrice: "" });
     setIncludeInactive(false);
     setPage(1);
   };
