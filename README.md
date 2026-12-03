@@ -59,7 +59,7 @@ Copie o arquivo `.env.example` para `.env.local` (ambiente local) ou configure n
 
 | Variável | Exemplo Local | Exemplo Cloud (Produção) | Descrição |
 |---|---|---|---|
-| `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | `https://https://fsa-hardware-api.onrender.com` | URL base da API REST Flask |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | `https://fsa-hardware-api.onrender.com` | URL base da API REST Flask |
 
 - **Deploy Contínuo na Vercel:** o repositório está conectado à **Vercel Frontend Cloud / Edge CDN** (`https://fsahardware.vercel.app`) com build e publicação automáticos a cada `push` na branch `main`, após validação do workflow `.github/workflows/ci.yml` (`tsc --noEmit`, `next build` e `docker build`).
 
@@ -101,7 +101,7 @@ docker run -p 3000:3000 fsa-hardware-frontend
 - **MVP Ativo (Domínios Gerenciados):** Frontend publicado em `https://fsahardware.vercel.app` (`*.vercel.app`, CDN Edge Vercel) e Backend em `https://fsa-hardware-api.onrender.com` (`*.onrender.com`, Render Edge), ambos com certificado **HTTPS/TLS** automático (Let's Encrypt), proteção DDoS na borda, proxy `/proxy-api/*` no Next.js e política de **CORS (`CORS_ORIGINS=http://localhost:3000,https://fsahardware.vercel.app`)** restrita às origens autorizadas.
 - **Arquitetura-Alvo com Domínio Customizado (`fsahardware.com.br`):**
   - **Domínio Raiz (`fsahardware.com.br` — Frontend):** via **Registro Tipo `A`** apontando para o Anycast IP da CDN Edge da Vercel (`76.76.21.21`).
-  - **Subdomínios (`app.fsahardware.com.br` e `api.fsahardware.com.br`):** via **Registro Tipo `CNAME`** apontando respectivamente para `cname.vercel-dns.com` e `backend-api-rest-1.onrender.com`, protegidos por **WAF / DDoS Mitigation** na borda.
+  - **Subdomínios (`app.fsahardware.com.br` e `api.fsahardware.com.br`):** via **Registro Tipo `CNAME`** apontando respectivamente para `cname.vercel-dns.com` e `fsa-hardware-api.onrender.com`, protegidos por **WAF / DDoS Mitigation** na borda.
 
 ### Faixas de Carga (Ranges de RPS) e Escolha de Região (`sa-east-1` vs. `us-east-1`)
 
