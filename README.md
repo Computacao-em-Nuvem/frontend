@@ -2,22 +2,26 @@
 
 Interface web responsiva com suporte a **Modo Claro e Escuro** desenvolvida para o sistema de gestão de catálogo e controle transacional de estoque da **FSA Hardware & Peripherals** (Projeto de Extensão Interdisciplinar — **PEI Parte 2** de Computação em Nuvem).
 
-### Links Ativos em Nuvem (Produção / MVP)
-- **Aplicação Web (Vercel):** [https://fsahardware.vercel.app](https://fsahardware.vercel.app)
+### Links Ativos em Nuvem e Repositórios
+- **Aplicação Web (Vercel Edge):** [https://fsahardware.vercel.app](https://fsahardware.vercel.app)
 - **API REST Backend (Render):** [https://fsa-hardware-api.onrender.com](https://fsa-hardware-api.onrender.com)
 - **Documentação Swagger UI:** [https://fsa-hardware-api.onrender.com/docs/](https://fsa-hardware-api.onrender.com/docs/)
 - **Healthcheck da API:** [https://fsa-hardware-api.onrender.com/health](https://fsa-hardware-api.onrender.com/health)
+- **Repositório Backend (API REST):** [https://github.com/Computacao-em-Nuvem/backend-api-rest](https://github.com/Computacao-em-Nuvem/backend-api-rest)
+- **Repositório Frontend (Next.js):** [https://github.com/Computacao-em-Nuvem/frontend](https://github.com/Computacao-em-Nuvem/frontend)
 
 ---
 
-## 1. Equipe
+## 1. Equipe e Gestão Ágil
 
 | Integrante | Papel Principal | Responsabilidades |
 |---|---|---|
-| **Guilherme Brito** | Arquitetura Backend & Autenticação | Estrutura da aplicação (`create_app`), configuração por ambiente, autenticação JWT HS256 e padronização de envelopes/erros |
-| **Maria Ellen** | Modelagem Relacional & Regras de Negócio | Schema SQLAlchemy, migrações Alembic (`Flask-Migrate`), CRUD de categorias/produtos e movimentação transacional de estoque |
-| **Daniel Marques C.** | Containerização, CI/CD & Deploy Cloud | `Dockerfile` não-root, `docker-compose.yml`, pipeline GitHub Actions (lint, testes, build e smoke test) e configuração Render/Supabase |
-| **William Costa** | Documentação OpenAPI & Qualidade | Especificação Swagger em `/docs/`, suíte de testes (`pytest` + cobertura), documentação arquitetural e coleta de evidências |
+| **Guilherme Brito** | Arquitetura Backend & Autenticação | Estrutura da aplicação (`create_app`), configuração por ambiente, autenticação JWT HS256, política CORS e padronização de envelopes/erros |
+| **Maria Ellen** | Modelagem Relacional, Regras de Negócio & Frontend | Schema SQLAlchemy, migrações Alembic (`Flask-Migrate`), CRUD de categorias/produtos, estoque transacional e interface web Next.js/Vercel |
+| **Daniel Marques C.** | Containerização, CI/CD & Deploy Cloud | `Dockerfile` não-root, `docker-compose.yml`, pipeline GitHub Actions (lint, testes, build, smoke test e deploy) e configuração Vercel/Render/Supabase |
+| **William Costa** | Documentação OpenAPI & Qualidade | Especificação Swagger em `/docs/`, suíte de testes (`pytest` + cobertura), documentação arquitetural, gestão ágil e coleta de evidências |
+
+- **Quadro Kanban / GitHub Issues:** `https://github.com/orgs/Computacao-em-Nuvem/projects` *(acompanhamento de tarefas To Do → In Progress → Review → Done).*
 
 ---
 
@@ -49,13 +53,15 @@ Interface web responsiva com suporte a **Modo Claro e Escuro** desenvolvida para
 
 ---
 
-## 4. Variáveis de Ambiente
+## 4. Variáveis de Ambiente e Deploy Contínuo na Vercel
 
 Copie o arquivo `.env.example` para `.env.local` (ambiente local) ou configure no painel do provedor de nuvem (Vercel / Render):
 
 | Variável | Exemplo Local | Exemplo Cloud (Produção) | Descrição |
 |---|---|---|---|
-| `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | `https://fsa-hardware-api.onrender.com` | URL base da API REST Flask |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | `https://https://fsa-hardware-api.onrender.com` | URL base da API REST Flask |
+
+- **Deploy Contínuo na Vercel:** o repositório está conectado à **Vercel Frontend Cloud / Edge CDN** (`https://fsahardware.vercel.app`) com build e publicação automáticos a cada `push` na branch `main`, após validação do workflow `.github/workflows/ci.yml` (`tsc --noEmit`, `next build` e `docker build`).
 
 ---
 
@@ -92,10 +98,10 @@ docker run -p 3000:3000 fsa-hardware-frontend
 ## 6. Segurança de Borda, DNS (Registros Tipo A e CNAME), Escalabilidade (RPS) e Região
 
 ### Estratégia de DNS e Segurança Perimetral
-- **MVP Ativo (Domínios Gerenciados):** Frontend publicado em `https://fsahardware.vercel.app` (`*.vercel.app`, CDN Edge Vercel) e Backend em `https://fsa-hardware-api.onrender.com` (`*.onrender.com`, Render Edge), ambos com certificado **HTTPS/TLS** automático (Let's Encrypt), proteção DDoS na borda, proxy `/proxy-api/*` no Next.js e política de **CORS (`CORS_ORIGINS`)** restrita às origens autorizadas.
+- **MVP Ativo (Domínios Gerenciados):** Frontend publicado em `https://fsahardware.vercel.app` (`*.vercel.app`, CDN Edge Vercel) e Backend em `https://fsa-hardware-api.onrender.com` (`*.onrender.com`, Render Edge), ambos com certificado **HTTPS/TLS** automático (Let's Encrypt), proteção DDoS na borda, proxy `/proxy-api/*` no Next.js e política de **CORS (`CORS_ORIGINS=http://localhost:3000,https://fsahardware.vercel.app`)** restrita às origens autorizadas.
 - **Arquitetura-Alvo com Domínio Customizado (`fsahardware.com.br`):**
   - **Domínio Raiz (`fsahardware.com.br` — Frontend):** via **Registro Tipo `A`** apontando para o Anycast IP da CDN Edge da Vercel (`76.76.21.21`).
-  - **Subdomínios (`app.fsahardware.com.br` e `api.fsahardware.com.br`):** via **Registro Tipo `CNAME`** apontando respectivamente para `cname.vercel-dns.com` e `fsa-hardware-api.onrender.com`, protegidos por **WAF / DDoS Mitigation** na borda.
+  - **Subdomínios (`app.fsahardware.com.br` e `api.fsahardware.com.br`):** via **Registro Tipo `CNAME`** apontando respectivamente para `cname.vercel-dns.com` e `backend-api-rest-1.onrender.com`, protegidos por **WAF / DDoS Mitigation** na borda.
 
 ### Faixas de Carga (Ranges de RPS) e Escolha de Região (`sa-east-1` vs. `us-east-1`)
 
@@ -113,9 +119,10 @@ docker run -p 3000:3000 fsa-hardware-frontend
 
 | Provedor | Plano | Limites Gratuitos | Observações Operacionais |
 |---|---|---|---|
-| **Vercel (Hobby)** | Free (`US$ 0/mês`) | **100 GB/mês** de largura de banda<br> Deploy automático via GitHub<br> HTTPS / Certificado TLS automático | Sem *cold start* para assets estáticos na CDN Edge |
+| **Vercel (Hobby)** | Free (`US$ 0/mês`) | **100 GB/mês** de largura de banda<br> **1 milhão** de Edge Requests/mês<br> Deploy automático via GitHub<br> HTTPS / Certificado TLS automático | Sem *cold start* para assets estáticos na CDN Edge |
 | **Render Web Service (API)** | Free (`US$ 0/mês`) | **512 MB RAM** / **0.1 vCPU**<br> **750 horas/mês** | Suspensão após 15 min inativo (*cold start* monitorado pelo badge de saúde do Frontend) |
 | **Supabase PostgreSQL** | Free (`US$ 0/mês`) | **500 MB** de armazenamento<br> **5 GB/mês** de egress | Conexão segura via TLS (`sslmode=require`) |
+| **GitHub Actions (CI/CD)** | Free (`US$ 0/mês`) | **Ilimitado** em repos públicos<br> **2.000 min/mês** em privados | Validação automática (`typecheck` + `next build` + `docker build` no Frontend; `ruff` + `pytest` + Docker no Backend) |
 
 ### Comparativo de Custos de Produção (PaaS Atual vs. [AWS Pricing Calculator](https://calculator.aws/#/estimate?id=4f74152dfe8da97c0ba2cb2b56cf27e276b4aa93) / [GCP Calculator](https://cloud.google.com/products/calculator/estimate-preview/CiRiNTViZGRjYi1iNTgxLTQ5MjctYjY2MS0zYjg4NDMwZWI0YjcQAQ%3D%3D))
 
