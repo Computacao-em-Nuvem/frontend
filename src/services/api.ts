@@ -17,6 +17,10 @@ import type {
 const DIRECT_API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
 const API_BASE_URL = typeof window !== "undefined" ? "/proxy-api" : DIRECT_API_URL;
 const TOKEN_STORAGE_KEY = "fsa_hardware_jwt_token";
+export const AUTH_UNAUTHORIZED_EVENT = "fsa:auth-unauthorized";
+
+const COLD_START_STATUSES = new Set([502, 503, 504]);
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export class ApiClientError extends Error {
   public readonly code: string;
@@ -47,6 +51,7 @@ export function setStoredToken(token: string | null): void {
 async function request<T>(path: string, options: RequestInit = {}): Promise<ApiSuccessEnvelope<T>> {
   const token = getStoredToken();
   const headers = new Headers(options.headers);
+  const method = (options.method || "GET").toUpperCase();
 
   if (!headers.has("Content-Type") && options.body) {
     headers.set("Content-Type", "application/json");
@@ -55,24 +60,64 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<ApiS
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  let response: Response;
-  try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+  const doFetch = () =>
+    fetch(`${API_BASE_URL}${path}`, {
       ...options,
       headers,
     });
+
+  let response: Response;
+  try {
+    response = await doFetch();
+    if (method === "GET" && COLD_START_STATUSES.has(response.status)) {
+      await sleep(2000);
+      response = await doFetch();
+    }
   } catch {
-    throw new ApiClientError(
-      "NETWORK_ERROR",
-      "Não foi possível conectar à API REST. Verifique se o backend está online ou saindo de Cold Start no Render.",
-      0
-    );
+    if (method === "GET") {
+      try {
+        await sleep(2000);
+        response = await doFetch();
+      } catch {
+        throw new ApiClientError(
+          "NETWORK_ERROR",
+          "Não foi possível conectar à API REST. Verifique se o backend está online ou saindo de Cold Start no Render.",
+          0
+        );
+      }
+    } else {
+      throw new ApiClientError(
+        "NETWORK_ERROR",
+        "Não foi possível conectar à API REST. Verifique se o backend está online ou saindo de Cold Start no Render.",
+        0
+      );
+    }
   }
 
   const payload = await response.json().catch(() => null);
 
   if (!response.ok) {
+    if (
+      response.status === 401 &&
+      !path.startsWith("/api/v1/auth/login") &&
+      !path.startsWith("/api/v1/auth/register") &&
+      token
+    ) {
+      setStoredToken(null);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent(AUTH_UNAUTHORIZED_EVENT));
+      }
+    }
+
     const errPayload = payload as ApiErrorEnvelope | null;
+    if (COLD_START_STATUSES.has(response.status) && !errPayload?.error?.code) {
+      throw new ApiClientError(
+        "COLD_START",
+        "A API no Render está acordando do modo de suspensão (Cold Start ~30–50s). Aguarde alguns instantes e tente novamente.",
+        response.status
+      );
+    }
+
     const code = errPayload?.error?.code || "HTTP_ERROR";
     const message = errPayload?.error?.message || `Erro HTTP ${response.status}`;
     throw new ApiClientError(code, message, response.status);

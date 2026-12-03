@@ -1,7 +1,8 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { api, getStoredToken, setStoredToken } from "@/services/api";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { AUTH_UNAUTHORIZED_EVENT, api, getStoredToken, setStoredToken } from "@/services/api";
 import type { User } from "@/types/api";
 
 interface AuthContextValue {
@@ -19,12 +20,14 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const hasInitializedRef = useRef(false);
 
   const refreshProfile = useCallback(async () => {
     const token = getStoredToken();
     if (!token) {
       setUser(null);
       setIsLoading(false);
+      hasInitializedRef.current = true;
       return;
     }
 
@@ -36,12 +39,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(null);
     } finally {
       setIsLoading(false);
+      hasInitializedRef.current = true;
     }
   }, []);
 
   useEffect(() => {
     refreshProfile();
   }, [refreshProfile]);
+
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setStoredToken(null);
+      setUser(null);
+      if (hasInitializedRef.current) {
+        toast.warning("Sua sessão expirou. Faça login novamente para continuar.");
+      }
+    };
+
+    window.addEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
+    return () => window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
+  }, []);
 
   const login = useCallback(async (email: string, password: string) => {
     const response = await api.auth.login(email, password);
